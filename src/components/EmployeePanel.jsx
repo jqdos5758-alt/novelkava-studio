@@ -7,19 +7,39 @@ import { Clock, Send, FileDown, CalendarCheck } from "lucide-react";
 
 const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
+const TIKTOK_ACCOUNTS = [
+  { group: "Host Nila (4 Akun)", items: [
+    "@nilakartika (Homeliving)",
+    "@MamaNovelkafa (Fashion)",
+    "@bukunyanila (Buku & Mainan Edukasi)",
+    "@nkspill (Mix & Random)",
+  ]},
+  { group: "Host Arini (2 Akun)", items: [
+    "@naystore1 (Buku & Mainan Edukasi)",
+    "@neelaputry (Fashion & Mix)",
+  ]},
+  { group: "Host Ilma (2 Akun)", items: [
+    "@teman.kulitmu (MS Glow Skincare)",
+    "@buku.kita (Buku & Mainan Edukasi)",
+  ]},
+  { group: "Editor & Distribusi (Lia)", items: [
+    "Edit Video Nila + Mirror Shopee, FB & IG",
+  ]},
+];
+
 export default function EmployeePanel({ currentUser, shifts, reports, policies }) {
   const today = new Date().toISOString().split("T")[0];
-  const [account, setAccount] = useState("MS Glow Skincare");
+  const [account, setAccount] = useState("@nilakartika (Homeliving)");
   const [liveHours, setLiveHours] = useState("4");
   const [videosUploaded, setVideosUploaded] = useState("0");
   const [shopeeMirrored, setShopeeMirrored] = useState(false);
+  const [socialDistributed, setSocialDistributed] = useState(false);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   const myShifts = shifts.filter((s) => s.userId === currentUser.id);
   const myPolicies = policies.filter((p) => p.userId === currentUser.id);
 
-  // Absen Masuk / Pulang pada Shift
   const handleClockAction = async (shift, type) => {
     const timeNow = new Date().toLocaleTimeString("id-ID", {
       hour: "2-digit",
@@ -38,7 +58,6 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
     }
   };
 
-  // Kirim Laporan Kerja Harian
   const handleSendReport = async (e) => {
     e.preventDefault();
     setSubmitting(true);
@@ -52,6 +71,7 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
         liveHours: Number(liveHours || 0),
         videosUploaded: Number(videosUploaded || 0),
         shopeeMirrored,
+        socialDistributed,
         notes: notes || "-",
         verified: false,
         createdAt: new Date().toISOString(),
@@ -125,22 +145,26 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
         className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4"
       >
         <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Clock className="w-5 h-5 text-cyan-400" /> Input Laporan Kerja Harian ({currentUser.division})
+          <Clock className="w-5 h-5 text-cyan-400" /> Input Laporan Kerja Harian ({currentUser.name})
         </h3>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Akun TikTok Utama</label>
+            <label className="block text-xs text-slate-400 mb-1">Akun TikTok / Tugas</label>
             <select
               value={account}
               onChange={(e) => setAccount(e.target.value)}
               className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
             >
-              <option value="MS Glow Skincare">MS Glow Skincare</option>
-              <option value="Buku">Akun Buku</option>
-              <option value="Fashion / Baju Adat">Fashion / Baju Adat</option>
-              <option value="Palugada">Akun Palugada</option>
-              <option value="Semua 4 Akun">Semua 4 Akun (Editor)</option>
+              {TIKTOK_ACCOUNTS.map((grp) => (
+                <optgroup key={grp.group} label={grp.group}>
+                  {grp.items.map((acc) => (
+                    <option key={acc} value={acc}>
+                      {acc}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
             </select>
           </div>
 
@@ -156,7 +180,7 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Jumlah Video Diupload</label>
+            <label className="block text-xs text-slate-400 mb-1">Jumlah Video Selesai / Upload</label>
             <input
               type="number"
               value={videosUploaded}
@@ -166,22 +190,31 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="shopeeMirror"
-            checked={shopeeMirrored}
-            onChange={(e) => setShopeeMirrored(e.target.checked)}
-            className="w-4 h-4 accent-pink-600"
-          />
-          <label htmlFor="shopeeMirror" className="text-sm text-slate-300">
-            Sudah Mirroring konten Palugada / Fashion ke <strong>Shopee Video</strong>
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={shopeeMirrored}
+              onChange={(e) => setShopeeMirrored(e.target.checked)}
+              className="w-4 h-4 accent-emerald-500"
+            />
+            Mirroring ke <strong>Shopee Video</strong>
+          </label>
+
+          <label className="flex items-center gap-2 text-sm text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={socialDistributed}
+              onChange={(e) => setSocialDistributed(e.target.checked)}
+              className="w-4 h-4 accent-cyan-500"
+            />
+            Posting Link Shopee ke <strong>Facebook & Instagram</strong>
           </label>
         </div>
 
         <input
           type="text"
-          placeholder="Catatan sesi live / stok produk / kendala hari ini..."
+          placeholder="Catatan sesi live / judul video / kendala hari ini..."
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"

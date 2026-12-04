@@ -8,11 +8,17 @@ const NICHE_PRESETS = {
     tiktokTags: "#msglow #skincareviral #glowingskin #perawatanwajah #skincareroutine",
     shopeeTags: "#msglow #skincare #glowing #perawatan #fyp",
   },
-  Buku: {
-    hook: "Satu bab aja udah bikin cara pandang berubah, wajib punya di rak buku kamu 📚",
-    cta: "Ambil cetakan originalnya lewat keranjang di bawah!",
-    tiktokTags: "#rekomendasibuku #bukubagus #literasi #selfimprovement #pecandubuku",
-    shopeeTags: "#bukubagus #rekomendasibuku #bacaan #literasi #fyp",
+  Homeliving: {
+    hook: "Sudut rumah langsung kelihatan lebih rapi & estetik pakai perlengkapan ini 🏡",
+    cta: "Amankan stoknya di keranjang sebelum kehabisan warna favorit!",
+    tiktokTags: "#homeliving #dekorasirumah #perlengkapanrumah #rumahminimalis #homefinds",
+    shopeeTags: "#homeliving #dekorasi #rumah #estetik #fyp",
+  },
+  "Buku & Mainan": {
+    hook: "Bikin anak betah main sambil belajar tanpa ketergantungan gadget 📚🧩",
+    cta: "Pilih seri lengkapnya lewat keranjang di bawah!",
+    tiktokTags: "#mainanedukasi #bukuanak #rekomendasibuku #parentingindonesia #literasi",
+    shopeeTags: "#mainanedukasi #bukuanak #bukubagus #edukasi #fyp",
   },
   Fashion: {
     hook: "Cutting-nya jatuh rapi di badan, bahan adem & nyaman dipakai seharian 👗",
@@ -20,11 +26,11 @@ const NICHE_PRESETS = {
     tiktokTags: "#ootdfashion #outfitkondangan #bajuadat #fashionwanita #styleinspo",
     shopeeTags: "#ootd #fashion #outfit #baju #fyp",
   },
-  Palugada: {
-    hook: "Barang fungsional yang bikin aktivitas harian di rumah jauh lebih praktis 🔥",
+  "Mix / Spill": {
+    hook: "Barang fungsional yang bikin aktivitas harian jauh lebih praktis 🔥",
     cta: "Langsung amankan di keranjang mumpung stok masih ready!",
-    tiktokTags: "#barangunik #perlengkapanrumah #lifehacks #homefinds #produkvirus",
-    shopeeTags: "#barangunik #perlengkapan #lifehack #rumah #fyp",
+    tiktokTags: "#barangunik #spillproduk #lifehacks #rekomendasiproduk #produkvirus",
+    shopeeTags: "#barangunik #spill #lifehack #praktis #fyp",
   },
 };
 
