@@ -1,0 +1,17 @@
+{
+  "name": "NovelKava Studio Command Center",
+  "short_name": "NovelKava",
+  "description": "Affiliate Ecosystem & Team Command Center",
+  "start_url": "/novelkava-studio/",
+  "display": "standalone",
+  "background_color": "#060B19",
+  "theme_color": "#060B19",
+  "icons": [
+    {
+      "src": "/novelkava-studio/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
