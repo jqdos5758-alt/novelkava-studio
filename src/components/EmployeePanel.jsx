@@ -8,35 +8,50 @@ import { Clock, Send, FileDown, CalendarCheck } from "lucide-react";
 const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
 
 const TIKTOK_ACCOUNTS = [
-  { group: "Host Nila (4 Akun)", items: [
-    "@nilakartika (Homeliving)",
-    "@MamaNovelkafa (Fashion)",
-    "@bukunyanila (Buku & Mainan Edukasi)",
-    "@nkspill (Mix & Random)",
-  ]},
-  { group: "Host Arini (2 Akun)", items: [
-    "@naystore1 (Buku & Mainan Edukasi)",
-    "@neelaputry (Fashion & Mix)",
-  ]},
-  { group: "Host Ilma (2 Akun)", items: [
-    "@teman.kulitmu (MS Glow Skincare)",
-    "@buku.kita (Buku & Mainan Edukasi)",
-  ]},
-  { group: "Editor & Distribusi (Lia)", items: [
-    "Edit Video Nila + Mirror Shopee, FB & IG",
-  ]},
+  {
+    group: "Khusus Live Streaming (Estafet 05:00 - 13:00)",
+    items: ["LIVE @teman.kulitmu (MS Glow Skincare)"],
+  },
+  {
+    group: "Produksi Video — Host Nila (4 Akun)",
+    items: [
+      "@nilakartika (Homeliving)",
+      "@MamaNovelkafa (Fashion)",
+      "@bukunyanila (Buku & Mainan Edukasi)",
+      "@nkspill (Mix & Random)",
+    ],
+  },
+  {
+    group: "Produksi Video — Host Arini (2 Akun)",
+    items: [
+      "@naystore1 (Buku & Mainan Edukasi)",
+      "@neelaputry (Fashion & Mix)",
+    ],
+  },
+  {
+    group: "Produksi Video — Host Ilma (2 Akun)",
+    items: [
+      "@teman.kulitmu (Video MS Glow)",
+      "@buku.kita (Buku & Mainan Edukasi)",
+    ],
+  },
+  {
+    group: "Editor & Distribusi Freelance — Lia",
+    items: ["Edit Video Nila + Mirror Shopee, FB & IG"],
+  },
 ];
 
 export default function EmployeePanel({ currentUser, shifts, reports, policies }) {
   const today = new Date().toISOString().split("T")[0];
-  const [account, setAccount] = useState("@nilakartika (Homeliving)");
-  const [liveHours, setLiveHours] = useState("4");
+  const [account, setAccount] = useState("LIVE @teman.kulitmu (MS Glow Skincare)");
+  const [liveHours, setLiveHours] = useState("0");
   const [videosUploaded, setVideosUploaded] = useState("0");
   const [shopeeMirrored, setShopeeMirrored] = useState(false);
   const [socialDistributed, setSocialDistributed] = useState(false);
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  const isLiveSession = account.startsWith("LIVE ");
   const myShifts = shifts.filter((s) => s.userId === currentUser.id);
   const myPolicies = policies.filter((p) => p.userId === currentUser.id);
 
@@ -68,7 +83,7 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
         userName: currentUser.name,
         division: currentUser.division,
         account,
-        liveHours: Number(liveHours || 0),
+        liveHours: isLiveSession ? Number(liveHours || 0) : 0,
         videosUploaded: Number(videosUploaded || 0),
         shopeeMirrored,
         socialDistributed,
@@ -76,6 +91,8 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
         verified: false,
         createdAt: new Date().toISOString(),
       });
+      setLiveHours("0");
+      setVideosUploaded("0");
       setNotes("");
       alert("Laporan kerja berhasil dikirim ke Owner!");
     } catch (err) {
@@ -88,9 +105,14 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
     <div className="space-y-6">
       {/* 1. JADWAL SHIFT & ABSENSI REAL-TIME */}
       <div className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <CalendarCheck className="w-5 h-5 text-pink-500" /> Jadwal Shift & Absensi Harian
-        </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <CalendarCheck className="w-5 h-5 text-pink-500" /> Jadwal Shift & Absensi Harian
+          </h3>
+          <span className="text-[11px] bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-2.5 py-1 rounded-lg font-semibold">
+            Live Estafet @teman.kulitmu: Nila (05-07) • Arini (07-10) • Ilma (10-13)
+          </span>
+        </div>
 
         {myShifts.length === 0 ? (
           <p className="text-sm text-slate-400">Belum ada jadwal shift yang diterbitkan Owner.</p>
@@ -150,10 +172,13 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Akun TikTok / Tugas</label>
+            <label className="block text-xs text-slate-400 mb-1">Jenis Tugas / Akun</label>
             <select
               value={account}
-              onChange={(e) => setAccount(e.target.value)}
+              onChange={(e) => {
+                setAccount(e.target.value);
+                if (!e.target.value.startsWith("LIVE ")) setLiveHours("0");
+              }}
               className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
             >
               {TIKTOK_ACCOUNTS.map((grp) => (
@@ -169,13 +194,16 @@ export default function EmployeePanel({ currentUser, shifts, reports, policies }
           </div>
 
           <div>
-            <label className="block text-xs text-slate-400 mb-1">Durasi Live (Jam)</label>
+            <label className="block text-xs text-slate-400 mb-1">
+              Durasi Live @teman.kulitmu (Jam)
+            </label>
             <input
               type="number"
               step="0.5"
+              disabled={!isLiveSession}
               value={liveHours}
               onChange={(e) => setLiveHours(e.target.value)}
-              className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+              className="w-full bg-[#060B19] border border-slate-700 disabled:opacity-40 rounded-xl px-3 py-2 text-sm text-white"
             />
           </div>
 
