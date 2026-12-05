@@ -17,6 +17,7 @@ import {
   Pencil,
   Trash2,
   MessageSquarePlus,
+  Users,
 } from "lucide-react";
 
 const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
@@ -50,18 +51,19 @@ export default function AdminPanel({
   const [editShiftDate, setEditShiftDate] = useState("");
   const [editShiftSlot, setEditShiftSlot] = useState("");
 
-  // State Kirim Evaluasi Kinerja Staf (Lia, Arini, Ilma, dll.)
+  // State Kirim Evaluasi Kinerja Staf
   const [evalUserId, setEvalUserId] = useState("");
   const [evalStatus, setEvalStatus] = useState("Perlu Perbaikan");
   const [evalMessage, setEvalMessage] = useState("");
   const [sendingEval, setSendingEval] = useState(false);
 
-  // State Slip Gaji & Bonus Manual
+  // State Slip Gaji, Bonus & Potongan Manual
   const [payUserId, setPayUserId] = useState("");
   const [payMonth, setPayMonth] = useState(currentMonth);
   const [bonusAmount, setBonusAmount] = useState("0");
   const [bonusNote, setBonusNote] = useState("Bonus Komisi GMV / Video");
   const [deduction, setDeduction] = useState("0");
+  const [deductionNote, setDeductionNote] = useState("");
 
   // State Pendaftaran Personel Tim Baru
   const [newUid, setNewUid] = useState("");
@@ -69,6 +71,13 @@ export default function AdminPanel({
   const [newRole, setNewRole] = useState("employee");
   const [newDiv, setNewDiv] = useState("Host Live & Konten TikTok");
   const [newSalary, setNewSalary] = useState("0");
+
+  // State Edit Profil & Gaji Pokok Personel
+  const [editingUserId, setEditingUserId] = useState(null);
+  const [editUserName, setEditUserName] = useState("");
+  const [editUserRole, setEditUserRole] = useState("employee");
+  const [editUserDiv, setEditUserDiv] = useState("");
+  const [editUserSalary, setEditUserSalary] = useState("0");
 
   const employees = users.filter((u) => u.role === "employee");
 
@@ -119,7 +128,7 @@ export default function AdminPanel({
     await updateDoc(doc(db, "reports", reportId), { verified: true });
   };
 
-  // 2B. Kirim Evaluasi Kinerja ke User (Arini / Ilma / Lia)
+  // 2B. Kirim Evaluasi Kinerja ke User
   const handleSendEvaluation = async (e) => {
     e.preventDefault();
     const targetUser = employees.find((u) => u.id === evalUserId) || employees[0];
@@ -151,7 +160,7 @@ export default function AdminPanel({
     }
   };
 
-  // 3. Terbitkan Slip Gaji Bulanan
+  // 3. Terbitkan Slip Gaji Bulanan (Termasuk Potongan Izin/Off & Keterangan)
   const handleCreatePayroll = async (e) => {
     e.preventDefault();
     const targetUser = employees.find((u) => u.id === payUserId) || employees[0];
@@ -159,7 +168,7 @@ export default function AdminPanel({
     const base = Number(targetUser.baseSalary || 0);
     const bonus = Number(bonusAmount || 0);
     const cut = Number(deduction || 0);
-    const totalNet = base + bonus - cut;
+    const totalNet = Math.max(0, base + bonus - cut);
 
     await addDoc(collection(db, "payroll_policies"), {
       userId: targetUser.id,
@@ -167,17 +176,25 @@ export default function AdminPanel({
       month: payMonth,
       baseSalary: base,
       bonusAmount: bonus,
-      bonusNote,
+      bonusNote: bonusNote.trim() || "Bonus Komisi GMV / Video",
       deduction: cut,
+      deductionNote: cut > 0 ? deductionNote.trim() || "Potongan Izin / Off" : "-",
       totalNet,
       createdAt: new Date().toISOString(),
     });
     setBonusAmount("0");
     setDeduction("0");
+    setDeductionNote("");
     alert(`Slip gaji ${targetUser.name} periode ${payMonth} berhasil diterbitkan!`);
   };
 
-  // 4. Daftarkan Profil Personel
+  const handleDeletePayroll = async (id) => {
+    if (window.confirm("Hapus slip gaji ini?")) {
+      await deleteDoc(doc(db, "payroll_policies", id));
+    }
+  };
+
+  // 4. Daftarkan Profil Personel Baru
   const handleRegisterUser = async (e) => {
     e.preventDefault();
     if (!newUid.trim() || !newName.trim()) {
@@ -194,6 +211,26 @@ export default function AdminPanel({
     setNewName("");
     setNewSalary("0");
     alert("Personel tim berhasil didaftarkan & aktif!");
+  };
+
+  // 4B. Edit Profil & Gaji Pokok Personel
+  const startEditUser = (u) => {
+    setEditingUserId(u.id);
+    setEditUserName(u.name || "");
+    setEditUserRole(u.role || "employee");
+    setEditUserDiv(u.division || "");
+    setEditUserSalary(String(u.baseSalary || 0));
+  };
+
+  const handleSaveEditUser = async (uid) => {
+    await updateDoc(doc(db, "users", uid), {
+      name: editUserName.trim(),
+      role: editUserRole,
+      division: editUserDiv.trim(),
+      baseSalary: Number(editUserSalary || 0),
+    });
+    setEditingUserId(null);
+    alert("Data & gaji pokok personel berhasil diperbarui!");
   };
 
   return (
@@ -353,7 +390,7 @@ export default function AdminPanel({
         </div>
       </div>
 
-      {/* 2. MENU EVALUASI KINERJA STAF (SINKRON DENGAN GRAFIK KOMISI & POIN TIM) */}
+      {/* 2. MENU EVALUASI KINERJA STAF */}
       <div className="bg-[#0B1224] border border-pink-500/40 p-5 rounded-2xl space-y-4 shadow-[0_12px_30px_rgba(236,72,153,0.12)]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-base font-bold text-white flex items-center gap-2">
@@ -495,52 +532,98 @@ export default function AdminPanel({
         )}
       </div>
 
-      {/* 4. INPUT BONUS MANUAL & TERBITKAN SLIP GAJI PDF */}
+      {/* 4. INPUT BONUS, POTONGAN IZIN/OFF & TERBITKAN SLIP GAJI PDF */}
       <div className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <FileText className="w-5 h-5 text-pink-500" /> Penggajian, Bonus Manual & Slip PDF
+          <FileText className="w-5 h-5 text-pink-500" /> Penggajian, Bonus, Potongan & Slip PDF
         </h3>
 
-        <form onSubmit={handleCreatePayroll} className="grid grid-cols-1 md:grid-cols-5 gap-3">
-          <select
-            value={payUserId}
-            onChange={(e) => setPayUserId(e.target.value)}
-            className="bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-          >
-            <option value="">-- Pilih Staf --</option>
-            {employees.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} (Pokok: {formatRp(u.baseSalary)})
-              </option>
-            ))}
-          </select>
+        <form onSubmit={handleCreatePayroll} className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Pilih Personel</label>
+              <select
+                value={payUserId}
+                onChange={(e) => setPayUserId(e.target.value)}
+                className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+              >
+                <option value="">-- Pilih Staf --</option>
+                {employees.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} (Pokok: {formatRp(u.baseSalary)})
+                  </option>
+                ))}
+              </select>
+            </div>
 
-          <input
-            type="month"
-            value={payMonth}
-            onChange={(e) => setPayMonth(e.target.value)}
-            className="bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-          />
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Periode Bulan</label>
+              <input
+                type="month"
+                value={payMonth}
+                onChange={(e) => setPayMonth(e.target.value)}
+                className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
 
-          <input
-            type="number"
-            placeholder="Bonus / Fee Video (Rp)"
-            value={bonusAmount}
-            onChange={(e) => setBonusAmount(e.target.value)}
-            className="bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] text-emerald-400 mb-1">
+                Bonus / Fee Video (Rp)
+              </label>
+              <input
+                type="number"
+                placeholder="0"
+                value={bonusAmount}
+                onChange={(e) => setBonusAmount(e.target.value)}
+                className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+              />
+            </div>
 
-          <input
-            type="text"
-            placeholder="Ket. Bonus (Misal: Fee 40 Video)"
-            value={bonusNote}
-            onChange={(e) => setBonusNote(e.target.value)}
-            className="bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
-          />
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">Keterangan Bonus</label>
+              <input
+                type="text"
+                placeholder="Misal: Bonus Komisi GMV / Fee 40 Video"
+                value={bonusNote}
+                onChange={(e) => setBonusNote(e.target.value)}
+                className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] text-rose-400 mb-1">
+                Potongan Izin / Off / Kasbon (Rp)
+              </label>
+              <input
+                type="number"
+                placeholder="0"
+                value={deduction}
+                onChange={(e) => setDeduction(e.target.value)}
+                className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] text-slate-400 mb-1">
+                Keterangan Potongan (Bila Perlu)
+              </label>
+              <input
+                type="text"
+                placeholder="Misal: Izin off 2 hari (tgl 10 & 18) / Kasbon"
+                value={deductionNote}
+                onChange={(e) => setDeductionNote(e.target.value)}
+                className="w-full bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+              />
+            </div>
+          </div>
 
           <button
             type="submit"
-            className="bg-pink-600 hover:bg-pink-500 text-white font-bold text-sm px-4 py-2 rounded-xl"
+            className="w-full bg-pink-600 hover:bg-pink-500 text-white font-bold text-sm px-4 py-2.5 rounded-xl"
           >
             Terbitkan Slip Gaji
           </button>
@@ -555,31 +638,148 @@ export default function AdminPanel({
             return (
               <div
                 key={pol.id}
-                className="bg-[#060B19] border border-slate-800 p-3.5 rounded-xl flex items-center justify-between"
+                className="bg-[#060B19] border border-slate-800 p-3.5 rounded-xl flex flex-wrap items-center justify-between gap-2"
               >
-                <div>
+                <div className="space-y-0.5">
                   <div className="font-bold text-white text-sm">
                     {pol.userName} • Periode {pol.month}
                   </div>
                   <div className="text-xs text-slate-400">
                     Pokok: {formatRp(pol.baseSalary)} + Bonus: {formatRp(pol.bonusAmount)} (
-                    {pol.bonusNote}) ={" "}
+                    {pol.bonusNote})
+                  </div>
+                  {Number(pol.deduction || 0) > 0 && (
+                    <div className="text-xs text-rose-400">
+                      Potongan: -{formatRp(pol.deduction)} ({pol.deductionNote || "Izin / Off"})
+                    </div>
+                  )}
+                  <div className="text-xs text-slate-300 pt-0.5">
+                    Total Bersih Diterima:{" "}
                     <strong className="text-emerald-400">{formatRp(pol.totalNet)}</strong>
                   </div>
                 </div>
-                <button
-                  onClick={() => generatePayslipPDF(staffObj, pol)}
-                  className="bg-slate-800 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg"
-                >
-                  Unduh PDF
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => generatePayslipPDF(staffObj, pol)}
+                    className="bg-slate-800 hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg"
+                  >
+                    Unduh PDF
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePayroll(pol.id)}
+                    className="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white p-1.5 rounded-lg transition"
+                    title="Hapus Slip"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* 5. DAFTARKAN PERSONEL TIM BARU */}
+      {/* 5. DAFTAR PERSONEL TIM & EDIT GAJI POKOK */}
+      <div className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <Users className="w-5 h-5 text-cyan-400" /> Daftar Personel Tim & Edit Gaji Pokok
+          </h3>
+          <span className="text-[11px] text-slate-400">
+            Klik <strong className="text-cyan-400">Edit</strong> untuk mengubah nominal gaji pokok atau divisi
+          </span>
+        </div>
+
+        <div className="space-y-2">
+          {users.map((u) => (
+            <div
+              key={u.id}
+              className="bg-[#060B19] border border-slate-800 p-3.5 rounded-xl"
+            >
+              {editingUserId === u.id ? (
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-2 items-center">
+                  <input
+                    type="text"
+                    value={editUserName}
+                    onChange={(e) => setEditUserName(e.target.value)}
+                    placeholder="Nama Lengkap"
+                    className="bg-[#0B1224] border border-cyan-500/50 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <select
+                    value={editUserRole}
+                    onChange={(e) => setEditUserRole(e.target.value)}
+                    className="bg-[#0B1224] border border-cyan-500/50 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                  >
+                    <option value="employee">Karyawan (Employee)</option>
+                    <option value="admin">Admin / Co-Owner</option>
+                  </select>
+                  <input
+                    type="text"
+                    value={editUserDiv}
+                    onChange={(e) => setEditUserDiv(e.target.value)}
+                    placeholder="Divisi"
+                    className="bg-[#0B1224] border border-cyan-500/50 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <input
+                    type="number"
+                    value={editUserSalary}
+                    onChange={(e) => setEditUserSalary(e.target.value)}
+                    placeholder="Gaji Pokok (Rp)"
+                    className="bg-[#0B1224] border border-cyan-500/50 rounded-lg px-2.5 py-1.5 text-xs text-white"
+                  />
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSaveEditUser(u.id)}
+                      className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-1.5 rounded-lg"
+                    >
+                      Simpan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingUserId(null)}
+                      className="px-3 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold text-white">{u.name}</span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
+                          u.role === "admin"
+                            ? "bg-cyan-500/20 text-cyan-300"
+                            : "bg-pink-500/20 text-pink-300"
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-400 mt-0.5">
+                      {u.division || "-"} • Gaji Pokok:{" "}
+                      <strong className="text-emerald-400">{formatRp(u.baseSalary)}</strong>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => startEditUser(u)}
+                    className="bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg inline-flex items-center gap-1 transition"
+                  >
+                    <Pencil className="w-3.5 h-3.5" /> Edit Gaji / Profil
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 6. DAFTARKAN PERSONEL TIM BARU */}
       <form
         onSubmit={handleRegisterUser}
         className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4"
