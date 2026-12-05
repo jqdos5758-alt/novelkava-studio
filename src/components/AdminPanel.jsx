@@ -16,6 +16,7 @@ import {
   UserPlus,
   Pencil,
   Trash2,
+  MessageSquarePlus,
 } from "lucide-react";
 
 const formatRp = (num) => "Rp " + Number(num || 0).toLocaleString("id-ID");
@@ -27,7 +28,14 @@ const SHIFT_PRESETS = [
   "Part-Time Edit Video Nila + Mirror Shopee, FB & IG",
 ];
 
-export default function AdminPanel({ users, shifts, reports, policies }) {
+export default function AdminPanel({
+  users,
+  shifts,
+  reports,
+  policies,
+  evaluations = [],
+  adminUser,
+}) {
   const today = new Date().toISOString().split("T")[0];
   const currentMonth = today.slice(0, 7);
 
@@ -41,6 +49,12 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
   const [editShiftUserId, setEditShiftUserId] = useState("");
   const [editShiftDate, setEditShiftDate] = useState("");
   const [editShiftSlot, setEditShiftSlot] = useState("");
+
+  // State Kirim Evaluasi Kinerja Staf (Lia, Arini, Ilma, dll.)
+  const [evalUserId, setEvalUserId] = useState("");
+  const [evalStatus, setEvalStatus] = useState("Perlu Perbaikan");
+  const [evalMessage, setEvalMessage] = useState("");
+  const [sendingEval, setSendingEval] = useState(false);
 
   // State Slip Gaji & Bonus Manual
   const [payUserId, setPayUserId] = useState("");
@@ -76,7 +90,6 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
     alert(`Jadwal shift ${targetUser.name} berhasil diterbitkan!`);
   };
 
-  // Mulai Edit / Tukar Shift
   const startEditShift = (shift) => {
     setEditingShiftId(shift.id);
     setEditShiftUserId(shift.userId);
@@ -84,7 +97,6 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
     setEditShiftSlot(shift.shiftSlot);
   };
 
-  // Simpan Perubahan Edit / Tukar Shift
   const handleSaveEditShift = async (shiftId) => {
     const selectedUser = employees.find((u) => u.id === editShiftUserId);
     await updateDoc(doc(db, "shifts", shiftId), {
@@ -96,7 +108,6 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
     setEditingShiftId(null);
   };
 
-  // Hapus Jadwal Shift
   const handleDeleteShift = async (shiftId) => {
     if (window.confirm("Hapus jadwal shift ini?")) {
       await deleteDoc(doc(db, "shifts", shiftId));
@@ -106,6 +117,38 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
   // 2. Validasi Laporan Kerja Harian Staf
   const handleVerifyReport = async (reportId) => {
     await updateDoc(doc(db, "reports", reportId), { verified: true });
+  };
+
+  // 2B. Kirim Evaluasi Kinerja ke User (Arini / Ilma / Lia)
+  const handleSendEvaluation = async (e) => {
+    e.preventDefault();
+    const targetUser = employees.find((u) => u.id === evalUserId) || employees[0];
+    if (!targetUser) return alert("Pilih staf penerima evaluasi.");
+    if (!evalMessage.trim()) return alert("Tuliskan isi evaluasi atau arahan untuk staf.");
+
+    setSendingEval(true);
+    try {
+      await addDoc(collection(db, "evaluations"), {
+        userId: targetUser.id,
+        userName: targetUser.name,
+        status: evalStatus,
+        message: evalMessage.trim(),
+        date: today,
+        senderName: adminUser?.name || "Owner / Nila",
+        createdAt: new Date().toISOString(),
+      });
+      setEvalMessage("");
+      alert(`Evaluasi kinerja berhasil dikirim ke layar ${targetUser.name}!`);
+    } catch (err) {
+      alert("Gagal mengirim evaluasi: " + err.message);
+    }
+    setSendingEval(false);
+  };
+
+  const handleDeleteEvaluation = async (id) => {
+    if (window.confirm("Hapus catatan evaluasi ini?")) {
+      await deleteDoc(doc(db, "evaluations", id));
+    }
   };
 
   // 3. Terbitkan Slip Gaji Bulanan
@@ -134,7 +177,7 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
     alert(`Slip gaji ${targetUser.name} periode ${payMonth} berhasil diterbitkan!`);
   };
 
-  // 4. Daftarkan Profil Personel (UID dari Firebase Auth)
+  // 4. Daftarkan Profil Personel
   const handleRegisterUser = async (e) => {
     e.preventDefault();
     if (!newUid.trim() || !newName.trim()) {
@@ -166,7 +209,6 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
           </span>
         </div>
 
-        {/* Form Tambah Shift Baru */}
         <form onSubmit={handleAddShift} className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <select
             value={shiftUserId}
@@ -210,7 +252,6 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
           </button>
         </form>
 
-        {/* Tombol Preset Cepat */}
         <div className="flex flex-wrap gap-1.5">
           {SHIFT_PRESETS.map((preset) => (
             <button
@@ -224,7 +265,6 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
           ))}
         </div>
 
-        {/* Daftar Jadwal Shift Aktif */}
         <div className="space-y-2 pt-2">
           {shifts.length === 0 ? (
             <p className="text-sm text-slate-400">Belum ada jadwal shift yang diterbitkan.</p>
@@ -313,7 +353,97 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
         </div>
       </div>
 
-      {/* 2. VALIDASI LAPORAN KERJA HARIAN TIM */}
+      {/* 2. MENU EVALUASI KINERJA STAF (SINKRON DENGAN GRAFIK KOMISI & POIN TIM) */}
+      <div className="bg-[#0B1224] border border-pink-500/40 p-5 rounded-2xl space-y-4 shadow-[0_12px_30px_rgba(236,72,153,0.12)]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <MessageSquarePlus className="w-5 h-5 text-pink-500" /> Kirim Evaluasi & Arahan Kinerja Staf
+          </h3>
+          <span className="text-[11px] text-slate-400">
+            Langsung tampil di menu Output akun staf (Arini, Ilma, Lia)
+          </span>
+        </div>
+
+        <form onSubmit={handleSendEvaluation} className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <select
+            value={evalUserId}
+            onChange={(e) => setEvalUserId(e.target.value)}
+            className="bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+          >
+            <option value="">-- Pilih Staf --</option>
+            {employees.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={evalStatus}
+            onChange={(e) => setEvalStatus(e.target.value)}
+            className="bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+          >
+            <option value="Apresiasi / Naik">Apresiasi / Performa Naik</option>
+            <option value="Perlu Perbaikan">Perlu Perbaikan (Hook / Live)</option>
+            <option value="Evaluasi Penurunan Komisi">Evaluasi Penurunan Komisi</option>
+          </select>
+
+          <input
+            type="text"
+            placeholder="Catatan evaluasi / arahan perbaikan..."
+            value={evalMessage}
+            onChange={(e) => setEvalMessage(e.target.value)}
+            className="md:col-span-2 bg-[#060B19] border border-slate-700 rounded-xl px-3 py-2 text-sm text-white"
+          />
+
+          <button
+            type="submit"
+            disabled={sendingEval}
+            className="md:col-span-4 bg-gradient-to-r from-pink-600 to-purple-600 hover:opacity-95 text-white font-bold text-sm py-2.5 rounded-xl"
+          >
+            {sendingEval ? "Mengirim Evaluasi..." : "Kirim Evaluasi ke Layar Staf"}
+          </button>
+        </form>
+
+        {evaluations.length > 0 && (
+          <div className="space-y-2 pt-2">
+            <div className="text-xs font-semibold text-slate-400">Riwayat Evaluasi Terkirim:</div>
+            {evaluations.slice(0, 6).map((ev) => (
+              <div
+                key={ev.id}
+                className="bg-[#060B19] border border-slate-800 p-3 rounded-xl flex items-start justify-between gap-2"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-white">{ev.userName}</span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                        ev.status.includes("Apresiasi")
+                          ? "bg-emerald-500/20 text-emerald-300"
+                          : "bg-amber-500/20 text-amber-300"
+                      }`}
+                    >
+                      {ev.status}
+                    </span>
+                    <span className="text-[11px] text-slate-500">{ev.date}</span>
+                  </div>
+                  <p className="text-xs text-slate-300 mt-1">{ev.message}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteEvaluation(ev.id)}
+                  className="text-slate-500 hover:text-rose-400 p-1"
+                  title="Hapus Evaluasi"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* 3. VALIDASI LAPORAN KERJA HARIAN TIM */}
       <div className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
           <CheckCircle2 className="w-5 h-5 text-emerald-400" /> Validasi Laporan Kerja Tim (8 Akun)
@@ -365,7 +495,7 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
         )}
       </div>
 
-      {/* 3. INPUT BONUS MANUAL & TERBITKAN SLIP GAJI PDF */}
+      {/* 4. INPUT BONUS MANUAL & TERBITKAN SLIP GAJI PDF */}
       <div className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4">
         <h3 className="text-base font-bold text-white flex items-center gap-2">
           <FileText className="w-5 h-5 text-pink-500" /> Penggajian, Bonus Manual & Slip PDF
@@ -449,7 +579,7 @@ export default function AdminPanel({ users, shifts, reports, policies }) {
         </div>
       </div>
 
-      {/* 4. DAFTARKAN PERSONEL TIM BARU (UID FIREBASE AUTH) */}
+      {/* 5. DAFTARKAN PERSONEL TIM BARU */}
       <form
         onSubmit={handleRegisterUser}
         className="bg-[#0B1224] border border-slate-800 p-5 rounded-2xl space-y-4"

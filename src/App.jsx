@@ -6,6 +6,7 @@ import CashFlowPanel from "./components/CashFlowPanel";
 import AdminPanel from "./components/AdminPanel";
 import EmployeePanel from "./components/EmployeePanel";
 import CaptionGenerator from "./components/CaptionGenerator";
+import ProductResearchVault from "./components/ProductResearchVault";
 import {
   LogOut,
   LayoutDashboard,
@@ -15,6 +16,7 @@ import {
   Video,
   Users,
   Clock,
+  Layers,
 } from "lucide-react";
 
 const formatCompactRp = (num) => {
@@ -193,26 +195,30 @@ function NeonWaveChart({ cashFlows }) {
   );
 }
 
-// DONUT CHART SVG MURNI
+// DONUT CHART SVG MURNI (8 AKUN TIKTOK + SHOPEE VIDEO)
 function NeonDonutCard({ cashFlows }) {
   const items = useMemo(() => {
     const config = [
-      { key: "MS Glow", color: "#10b981" },
-      { key: "Fashion", color: "#06b6d4" },
-      { key: "Buku", color: "#f59e0b" },
-      { key: "Palugada", color: "#f43f5e" },
-      { key: "Shopee", color: "#a855f7" },
+      { key: "@nilakartika", label: "@nilakartika", color: "#10b981" },
+      { key: "@MamaNovelkafa", label: "@MamaNovelkafa", color: "#38bdf8" },
+      { key: "@bukunyanila", label: "@bukunyanila", color: "#f59e0b" },
+      { key: "@nkspill", label: "@nkspill", color: "#f43f5e" },
+      { key: "@naystore1", label: "@naystore1", color: "#a855f7" },
+      { key: "@neelaputry", label: "@neelaputry", color: "#ec4899" },
+      { key: "@teman.kulitmu", label: "@teman.kulitmu", color: "#14b8a6" },
+      { key: "@buku.kita", label: "@buku.kita", color: "#eab308" },
+      { key: "Shopee Video", label: "Shopee Video", color: "#fb923c" },
     ];
     const mapped = config.map((c) => {
       const total = cashFlows
-        .filter((f) => f.type === "IN" && f.accountTag === c.key)
+        .filter((f) => f.type === "IN" && (f.accountTag || "").startsWith(c.key))
         .reduce((s, x) => s + Number(x.amount || 0), 0);
       return { ...c, total };
     });
     const grand = mapped.reduce((s, x) => s + x.total, 0);
     return mapped.map((m) => ({
       ...m,
-      pct: grand > 0 ? Math.round((m.total / grand) * 100) : 20,
+      pct: grand > 0 ? Math.round((m.total / grand) * 100) : Math.round(100 / config.length),
     }));
   }, [cashFlows]);
 
@@ -248,15 +254,15 @@ function NeonDonutCard({ cashFlows }) {
           <circle cx="60" cy="60" r="32" fill="#0B1224" />
         </svg>
 
-        <div className="space-y-1.5 text-xs flex-1">
+        <div className="space-y-1 text-xs flex-1">
           {items.map((item, i) => (
             <div key={i} className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-slate-300">
                 <span
-                  className="w-2.5 h-2.5 rounded-full"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: item.color }}
                 />
-                {item.key}
+                <span className="truncate">{item.key}</span>
               </span>
               <span className="font-bold text-white">{item.pct}%</span>
             </div>
@@ -274,9 +280,10 @@ function NeonTeamBarsCard({ reports, users }) {
     const list = (employees.length > 0
       ? employees
       : [
-          { id: "1", name: "Host 1" },
-          { id: "2", name: "Host 2" },
-          { id: "3", name: "Editor" },
+          { id: "1", name: "Nila" },
+          { id: "2", name: "Arini" },
+          { id: "3", name: "Ilma" },
+          { id: "4", name: "Lia" },
         ]
     ).map((u) => {
       const userReps = reports.filter((r) => r.userId === u.id);
@@ -330,6 +337,7 @@ export default function App() {
   const [reports, setReports] = useState([]);
   const [policies, setPolicies] = useState([]);
   const [cashFlows, setCashFlows] = useState([]);
+  const [evaluations, setEvaluations] = useState([]);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
@@ -366,6 +374,9 @@ export default function App() {
     const unsubCash = onSnapshot(collection(db, "cash_flows"), (snap) =>
       setCashFlows(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
     );
+    const unsubEval = onSnapshot(collection(db, "evaluations"), (snap) =>
+      setEvaluations(snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    );
 
     return () => {
       unsubUsers();
@@ -373,6 +384,7 @@ export default function App() {
       unsubReports();
       unsubPolicies();
       unsubCash();
+      unsubEval();
     };
   }, [profile]);
 
@@ -514,31 +526,42 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => setActiveTab("COMMAND")}
+              className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                activeTab === "COMMAND"
+                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/60 shadow-[0_0_15px_rgba(16,185,129,0.25)]"
+                  : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
+              }`}
+            >
+              <LayoutDashboard className="w-4 h-4" /> {isAdmin ? "HUD & Tim" : "Dashboard & Output"}
+            </button>
+
             {isAdmin && (
-              <>
-                <button
-                  onClick={() => setActiveTab("COMMAND")}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
-                    activeTab === "COMMAND"
-                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/60 shadow-[0_0_15px_rgba(16,185,129,0.25)]"
-                      : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
-                  }`}
-                >
-                  <LayoutDashboard className="w-4 h-4" /> HUD & Tim
-                </button>
-                <button
-                  onClick={() => setActiveTab("CASHFLOW")}
-                  className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
-                    activeTab === "CASHFLOW"
-                      ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
-                      : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
-                  }`}
-                >
-                  <Wallet className="w-4 h-4" /> Buku Kas
-                </button>
-              </>
+              <button
+                onClick={() => setActiveTab("CASHFLOW")}
+                className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                  activeTab === "CASHFLOW"
+                    ? "bg-cyan-500/20 text-cyan-300 border border-cyan-400/60 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
+                    : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
+                }`}
+              >
+                <Wallet className="w-4 h-4" /> Buku Kas
+              </button>
             )}
+
+            <button
+              onClick={() => setActiveTab("RESEARCH")}
+              className={`px-3 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                activeTab === "RESEARCH"
+                  ? "bg-pink-500/20 text-pink-300 border border-pink-400/60 shadow-[0_0_15px_rgba(236,72,153,0.25)]"
+                  : "bg-slate-900 text-slate-400 border border-slate-800 hover:text-white"
+              }`}
+            >
+              <Layers className="w-4 h-4" /> Riset & Link
+            </button>
+
             <button
               onClick={() => signOut(auth)}
               className="bg-slate-900 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-800 p-2 rounded-xl transition"
@@ -551,11 +574,12 @@ export default function App() {
       </header>
 
       <main className="max-w-5xl mx-auto px-3 sm:px-5 pt-6 space-y-6">
-        {isAdmin ? (
+        {activeTab === "RESEARCH" ? (
+          <ProductResearchVault currentUser={profile} />
+        ) : isAdmin ? (
           <>
             {/* GRID 6 KARTU NEON BENTO DENGAN DEEP AMBIENT SHADOW */}
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
-              {/* Card 1: Emerald Deep Shadow */}
               <div className="bg-gradient-to-br from-emerald-950/60 via-[#0B1224] to-[#080E1D] border border-emerald-400/60 rounded-2xl p-4 flex items-center justify-between shadow-[0_12px_28px_-4px_rgba(16,185,129,0.28),inset_0_1px_1px_rgba(52,211,153,0.25)] hover:-translate-y-0.5 transition-all">
                 <div>
                   <div className="text-[11px] sm:text-xs text-slate-300 font-semibold">
@@ -571,7 +595,6 @@ export default function App() {
                 <Clock className="w-9 h-9 sm:w-11 sm:h-11 text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.6)] shrink-0" />
               </div>
 
-              {/* Card 2: Cyan Deep Shadow */}
               <div className="bg-gradient-to-br from-cyan-950/60 via-[#0B1224] to-[#080E1D] border border-cyan-400/60 rounded-2xl p-4 flex items-center justify-between shadow-[0_12px_28px_-4px_rgba(6,182,212,0.28),inset_0_1px_1px_rgba(34,211,238,0.25)] hover:-translate-y-0.5 transition-all">
                 <div>
                   <div className="text-[11px] sm:text-xs text-slate-300 font-semibold">
@@ -587,7 +610,6 @@ export default function App() {
                 <TrendingUp className="w-9 h-9 sm:w-11 sm:h-11 text-cyan-400 drop-shadow-[0_0_12px_rgba(34,211,238,0.6)] shrink-0" />
               </div>
 
-              {/* Card 3: Amber Deep Shadow */}
               <div className="bg-gradient-to-br from-amber-950/50 via-[#0B1224] to-[#080E1D] border border-amber-400/60 rounded-2xl p-4 flex items-center justify-between shadow-[0_12px_28px_-4px_rgba(245,158,11,0.25),inset_0_1px_1px_rgba(251,191,36,0.25)] hover:-translate-y-0.5 transition-all">
                 <div>
                   <div className="text-[11px] sm:text-xs text-slate-300 font-semibold">
@@ -603,7 +625,6 @@ export default function App() {
                 <ArrowDownCircle className="w-9 h-9 sm:w-11 sm:h-11 text-amber-400 drop-shadow-[0_0_12px_rgba(251,191,36,0.6)] shrink-0" />
               </div>
 
-              {/* Card 4: Rose Deep Shadow */}
               <div className="bg-gradient-to-br from-rose-950/50 via-[#0B1224] to-[#080E1D] border border-rose-400/60 rounded-2xl p-4 flex items-center justify-between shadow-[0_12px_28px_-4px_rgba(244,63,94,0.28),inset_0_1px_1px_rgba(251,113,133,0.25)] hover:-translate-y-0.5 transition-all">
                 <div>
                   <div className="text-[11px] sm:text-xs text-slate-300 font-semibold">
@@ -619,7 +640,6 @@ export default function App() {
                 <Wallet className="w-9 h-9 sm:w-11 sm:h-11 text-rose-400 drop-shadow-[0_0_12px_rgba(251,113,133,0.6)] shrink-0" />
               </div>
 
-              {/* Card 5: Emerald Deep Shadow */}
               <div className="bg-gradient-to-br from-emerald-950/60 via-[#0B1224] to-[#080E1D] border border-emerald-400/60 rounded-2xl p-4 flex items-center justify-between shadow-[0_12px_28px_-4px_rgba(16,185,129,0.28),inset_0_1px_1px_rgba(52,211,153,0.25)] hover:-translate-y-0.5 transition-all">
                 <div>
                   <div className="text-[11px] sm:text-xs text-slate-300 font-semibold">
@@ -629,13 +649,12 @@ export default function App() {
                     {kpiStats.totalVideos} Vid
                   </div>
                   <div className="text-[11px] font-bold text-emerald-400">
-                    4 Akun + Shopee ↑
+                    8 Akun + Shopee ↑
                   </div>
                 </div>
                 <Video className="w-9 h-9 sm:w-11 sm:h-11 text-emerald-400 drop-shadow-[0_0_12px_rgba(52,211,153,0.6)] shrink-0" />
               </div>
 
-              {/* Card 6: Cyan Deep Shadow */}
               <div className="bg-gradient-to-br from-cyan-950/60 via-[#0B1224] to-[#080E1D] border border-cyan-400/60 rounded-2xl p-4 flex items-center justify-between shadow-[0_12px_28px_-4px_rgba(6,182,212,0.28),inset_0_1px_1px_rgba(34,211,238,0.25)] hover:-translate-y-0.5 transition-all">
                 <div>
                   <div className="text-[11px] sm:text-xs text-slate-300 font-semibold">
@@ -664,12 +683,13 @@ export default function App() {
                 {/* GENERATOR CAPTION ANTI-SHADOWBAN */}
                 <CaptionGenerator />
 
-                {/* PANEL OPERASIONAL TIM & PAYROLL */}
+                {/* PANEL OPERASIONAL TIM, EVALUASI & PAYROLL */}
                 <AdminPanel
                   users={users}
                   shifts={shifts}
                   reports={reports}
                   policies={policies}
+                  evaluations={evaluations}
                   adminUser={profile}
                 />
               </>
@@ -680,9 +700,12 @@ export default function App() {
         ) : (
           <EmployeePanel
             currentUser={profile}
+            users={users}
             shifts={shifts}
             reports={reports}
             policies={policies}
+            cashFlows={cashFlows}
+            evaluations={evaluations}
           />
         )}
       </main>
